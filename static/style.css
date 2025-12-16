@@ -1,0 +1,31 @@
+:root{
+  --accent:#0d6efd; --accent-strong:#0b5ed7;
+  --bg-light:#f6f8fa; --text-light:#111827; --muted-light:#6c757d;
+  --bg-dark:#0b0b0d; --card-dark:#121217; --muted-dark:#9aa0a6; --text-dark:#e9ecef;
+}
+body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;background:var(--bg-dark);color:var(--text-dark);transition:background .25s,color .25s}
+body.light-theme{background:var(--bg-light);color:var(--text-light)}
+.navbar{transition:background .2s ease,color .2s ease,box-shadow .2s ease;box-shadow:0 2px 8px rgba(0,0,0,0.12)}
+body.light-theme .navbar{background:#fff !important}
+body.light-theme .navbar .navbar-brand, body.light-theme .navbar .nav-link{color:#111 !important}
+body.dark-theme .navbar, body.dark-mode .navbar{background:#111317 !important}
+body.dark-theme .navbar .navbar-brand, body.dark-theme .navbar .nav-link{color:#fff !important}
+.navbar .btn-outline-light{border-color:rgba(255,255,255,0.85);color:#fff}
+body.light-theme .navbar .btn-outline-light{border-color:rgba(0,0,0,0.9);color:#000}
+.card{border-radius:10px;padding:1rem;transition:transform .18s ease,background .2s ease,color .2s ease;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 6px 18px rgba(0,0,0,0.06);color:inherit}
+body.light-theme .card{background:#fff;color:var(--text-light)}
+body.dark-theme .card, body.dark-mode .card{background:var(--card-dark);box-shadow:0 8px 26px rgba(0,0,0,0.6);color:var(--text-dark)}
+.ratio{border-radius:8px;overflow:hidden;background:#000}
+video{width:100%;height:100%;object-fit:cover;display:block;border-radius:6px}
+.progress{height:12px;border-radius:8px;background:rgba(0,0,0,0.06)}
+.progress-bar{transition:width .35s ease;background:var(--accent)}
+.toast{opacity:0.98;margin-bottom:6px}
+.list-group-item{background:transparent;border:1px solid rgba(255,255,255,0.03);color:inherit}
+body.light-theme .list-group-item{border-color:rgba(0,0,0,0.06)}
+.table{color:inherit}
+.badge{font-weight:600}
+.text-muted{color:var(--muted-dark)}
+body.light-theme .text-muted{color:var(--muted-light)}
+.loading-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:3000}
+#status,#studentList,#logs,#previewArea,#thumbs,.card h3,.card h5{color:inherit}
+@media (max-width:767px){.navbar .btn{font-size:.85rem;padding:.35rem .6rem}.card{padding:.8rem}}

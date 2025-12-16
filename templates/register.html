@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row gx-2">
+  <div class="col-md-8">
+    <div class="card p-3">
+      <h3 class="mb-3">Register Student</h3>
+      <div class="ratio ratio-16x9 mb-3 border rounded overflow-hidden">
+        <video id="video" autoplay playsinline muted></video>
+      </div>
+
+      <div class="d-flex gap-2 mb-3">
+        <input id="name" class="form-control" placeholder="Full name" />
+        <input id="roll" class="form-control" placeholder="Roll number" />
+        <button id="capture" class="btn btn-primary px-3">📸 Capture (8)</button>
+      </div>
+
+      <div class="progress mb-2" style="height:8px;">
+        <div id="progressBar" class="progress-bar" style="width:0%"></div>
+      </div>
+      <div id="thumbs" class="d-flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h5>Status</h5>
+      <div id="status" class="fw-semibold text-info">Idle</div>
+      <hr/>
+      <h6>Captured Preview</h6>
+      <div id="previewArea" class="d-flex flex-wrap gap-2"></div>
+      <hr/>
+      <h6>Logs</h6>
+      <div id="regLogs" style="max-height:200px; overflow:auto"></div>
+    </div>
+  </div>
+</div>
+
+<div id="trainingOverlay" class="loading-overlay d-none">
+  <div class="text-center text-light">
+    <div class="spinner-border text-light mb-3" role="status"></div>
+    <div>Training model... please wait</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const video = document.getElementById('video');
+  const captureBtn = document.getElementById('capture');
+  const status = document.getElementById('status');
+  const thumbs = document.getElementById('thumbs');
+  const preview = document.getElementById('previewArea');
+  const logs = document.getElementById('regLogs');
+  const overlay = document.getElementById('trainingOverlay');
+  const progressBar = document.getElementById('progressBar');
+
+  async function startCamera(){
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({video:{width:1280, height:720}, audio:false});
+      video.srcObject = stream;
+    }catch(e){
+      alert('Camera access failed: '+e.message);
+    }
+  }
+  startCamera();
+
+  function showToast(message,type='success'){
+    const el=document.createElement('div');
+    el.className='toast align-items-center text-bg-'+(type==='success'?'success':'danger')+' border-0';
+    el.innerHTML=`<div class="d-flex"><div class="toast-body">${message}</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+    document.getElementById('toastContainer').appendChild(el);
+    new bootstrap.Toast(el,{delay:4000}).show();
+  }
+
+  captureBtn.onclick = async ()=>{
+    const name = document.getElementById('name').value.trim();
+    const roll = document.getElementById('roll').value.trim();
+    if(!name || !roll){ showToast('Enter name and roll','danger'); return; }
+
+    captureBtn.disabled = true;
+    thumbs.innerHTML = ''; preview.innerHTML = ''; logs.innerHTML='';
+    progressBar.style.width = '0%';
+    status.textContent = 'Capturing...';
+    const files = [];
+
+    const tmpCanvas = document.createElement('canvas');
+    const tctx = tmpCanvas.getContext('2d');
+
+    for(let i=0; i<8; i++){
+      const w = video.videoWidth || 1280;
+      const h = video.videoHeight || 720;
+      tmpCanvas.width = w;
+      tmpCanvas.height = h;
+      tctx.drawImage(video,0,0,tmpCanvas.width,tmpCanvas.height);
+
+      const blob = await new Promise(res => tmpCanvas.toBlob(res, 'image/jpeg', 0.85));
+      files.push(blob);
+
+      const url = URL.createObjectURL(blob);
+      const img = document.createElement('img'); img.src = url; img.style.width='120px'; img.className='rounded shadow-sm';
+      thumbs.appendChild(img);
+      const p = document.createElement('img'); p.src = url; p.style.width='60px'; p.className='rounded shadow-sm';
+      preview.appendChild(p);
+
+      progressBar.style.width = ((i+1)*12.5)+'%';
+      await new Promise(r=>setTimeout(r,370));
+    }
+
+    const form = new FormData();
+    form.append('name', name);
+    form.append('roll', roll);
+    files.forEach((b,i)=> form.append('images', b, `${roll}_${i}.jpg`));
+
+    overlay.classList.remove('d-none');
+    status.textContent='Uploading and training...';
+
+    try{
+      const res = await fetch('/api/register', { method:'POST', body: form });
+      const j = await res.json();
+      if(j.status==='ok'){
+        showToast('✅ Training completed','success');
+        status.textContent = j.message || 'Training complete';
+        const ent = document.createElement('div'); ent.innerText = new Date().toLocaleTimeString() + ' — Registered ' + name + ' (' + roll + ')'; logs.prepend(ent);
+      } else {
+        showToast('❌ Training failed','danger');
+        status.textContent = j.message || 'Error';
+      }
+    }catch(e){
+      showToast('Server error during registration','danger');
+      status.textContent='Server error';
+    }finally{
+      overlay.classList.add('d-none');
+      captureBtn.disabled=false;
+      progressBar.style.width='100%';
+    }
+  };
+})();
+</script>
+{% endblock %}

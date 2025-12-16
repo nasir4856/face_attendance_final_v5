@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row gx-2">
+  <div class="col-md-8">
+    <div class="card p-3">
+      <h3>Check-In <span id="statusBadge" class="badge bg-secondary ms-2">Waiting</span></h3>
+      <div class="ratio ratio-16x9 mb-2"><video id="video" autoplay playsinline muted></video></div>
+      <div id="result" class="mt-2"></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h5>Live Status</h5>
+      <div id="status">Waiting...</div>
+      <hr/>
+      <h6>Active Checked-in Students (unique)</h6>
+      <div id="logs" style="max-height:220px; overflow:auto"></div>
+      <hr/>
+      <h6>Registered Students</h6>
+      <div id="studentList" style="max-height:220px; overflow:auto"></div>
+    </div>
+  </div>
+</div>
+<script>
+(async function(){
+  const video=document.getElementById('video');
+  try{ const s=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720},audio:false}); video.srcObject=s;}catch(e){alert('Camera error:'+e)}
+  function capture(){ const c=document.createElement('canvas'); c.width=video.videoWidth; c.height=video.videoHeight; c.getContext('2d').drawImage(video,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.85); }
+  async function refreshStudents(){
+    try{ const res=await fetch('/admin/json_students'); const arr=await res.json(); const el=document.getElementById('studentList'); el.innerHTML=''; arr.forEach(s=>{ const d=document.createElement('div'); d.innerText = s.roll + ' — ' + s.name; el.appendChild(d); }); }catch(e){}
+  }
+  async function poll(){
+    const a=capture(); await new Promise(r=>setTimeout(r,300)); const b=capture();
+    document.getElementById('status').textContent='Checking...';
+    try{
+      const res=await fetch('/api/recognize',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({images:[a,b], action:'checkin'})});
+      const j=await res.json();
+      const badge=document.getElementById('statusBadge');
+      if(j.status==='ok' && j.marked){
+        document.getElementById('status').innerHTML=`<span class='text-success'>${j.message}</span>`;
+        const row=document.createElement('div'); row.innerText=(new Date()).toLocaleTimeString()+' — '+j.name;
+        const logs=document.getElementById('logs');
+        const exists = Array.from(logs.children).some(ch=>ch.innerText.includes(j.name));
+        if(!exists) logs.prepend(row);
+        badge.className='badge bg-success ms-2'; badge.innerText='Checked In';
+      } else if(j.status==='ok' && !j.marked){
+        document.getElementById('status').innerHTML=`<span class='text-warning'>${j.message}</span>`;
+      } else {
+        document.getElementById('status').innerHTML=`<span class='text-danger'>${j.message||'Not recognized'}</span>`;
+      }
+    }catch(e){
+      document.getElementById('status').textContent='Server error'
+    }
+    await refreshStudents();
+    setTimeout(poll,1200);
+  }
+  refreshStudents();
+  poll();
+})();
+</script>
+{% endblock %}

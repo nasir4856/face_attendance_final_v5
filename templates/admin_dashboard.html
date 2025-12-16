@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between mb-3 align-items-center">
+
+  <h3>Admin Dashboard</h3>
+
+  <div class="text-end">
+
+    <!-- Greeting -->
+    <div class="mb-1">
+      <strong>Hi, {{ admin_username }} 👋</strong>
+    </div>
+
+    <form class="d-inline" method="get" action="/admin">
+      <input type="date" name="date" value="{{ report_date }}" class="form-control d-inline"
+             style="display:inline-block;width:auto" />
+      <button class="btn btn-light ms-2">View</button>
+    </form>
+
+    <a class="btn btn-outline-primary ms-2" href="/admin/export?date={{ report_date }}">Export CSV</a>
+    <a class="btn btn-danger ms-2" href="/admin/logout">Logout</a>
+
+  </div>
+</div>
+
+<!-- SEARCH + SORT -->
+<div class="d-flex justify-content-between mb-3">
+
+  <!-- Search bar -->
+  <form method="get" action="/admin" class="d-flex">
+    <input type="hidden" name="date" value="{{ report_date }}">
+    <input type="text" class="form-control" name="search" placeholder="Search by name/roll…" 
+           value="{{ search_query }}">
+    <button class="btn btn-primary ms-2">Search</button>
+  </form>
+
+  <!-- Sort Dropdown -->
+  <form method="get" action="/admin">
+    <input type="hidden" name="date" value="{{ report_date }}">
+    <select name="sort" class="form-select" onchange="this.form.submit()" style="width:auto;">
+      <option value="">Sort by</option>
+      <option value="roll" {% if sort=='roll' %}selected{% endif %}>Roll No</option>
+      <option value="name" {% if sort=='name' %}selected{% endif %}>Name</option>
+      <option value="sessions" {% if sort=='sessions' %}selected{% endif %}>Sessions Today</option>
+      <option value="hours" {% if sort=='hours' %}selected{% endif %}>Total Hours</option>
+    </select>
+  </form>
+
+</div>
+
+
+<div class="row mb-3">
+  <div class="col-md-6">
+    <h5>Active (Checked-in) Students</h5>
+    <div class="list-group mb-3">
+      {% for s in active_sessions %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <strong>{{ s.name }}</strong>
+            <div class="text-muted small">{{ s.roll }}</div>
+          </div>
+          <div class="badge bg-success">Checked In</div>
+        </div>
+      {% else %}
+        <div class="text-muted">No active sessions</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <h5>Recent Completed Sessions</h5>
+    <div class="list-group mb-3">
+      {% for l in recent_logs %}
+        <div class="list-group-item">
+          {{ l.check_in }} — {{ l.name }} ({{ l.roll }})
+        </div>
+      {% else %}
+        <div class="text-muted">No completed sessions yet</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-12">
+
+    <h5>Registered Students</h5>
+
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Photo</th>
+            <th>Roll</th>
+            <th>Name</th>
+            <th>Sessions Today</th>
+            <th>Total Hours</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for row in data %}
+            <tr>
+
+              <!-- Student Photo -->
+              <td>
+                <img src="/static/dataset/{{ row.roll_no }}/incoming_1.jpg"
+                     alt="photo"
+                     style="width:45px;height:45px;border-radius:50%;object-fit:cover;">
+              </td>
+
+              <td>{{ row.roll_no }}</td>
+              <td>{{ row.name }}</td>
+              <td>{{ row.sessions }}</td>
+              <td>{{ row.total_hours|durfmt }}</td>
+
+              <!-- ACTION BUTTONS -->
+              <td class="d-flex">
+
+                <!-- Edit -->
+                <a href="/admin/edit_student/{{ row.roll_no }}" 
+                   class="btn btn-sm btn-warning me-2">
+                  Edit
+                </a>
+
+                <!-- Delete -->
+                <form action="/admin/delete_student/{{ row.roll_no }}" 
+                      method="post" 
+                      onsubmit="return confirm('Delete {{ row.name }}? This cannot be undone.')">
+                  <button class="btn btn-sm btn-danger">Delete</button>
+                </form>
+
+              </td>
+
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<h5 class="mt-4">Detailed Sessions (Today)</h5>
+<div class="table-responsive">
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>Roll</th>
+        <th>Name</th>
+        <th>Check-in</th>
+        <th>Check-out</th>
+        <th>Duration</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for row in data %}
+        {% for s in row.raw_sessions %}
+          <tr>
+            <td>{{ row.roll_no }}</td>
+            <td>{{ row.name }}</td>
+            <td>{{ s.check_in|t12 }}</td>
+            <td>{{ s.check_out|t12 }}</td>
+            <td>{{ s.duration|durfmt }}</td>
+          </tr>
+        {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
